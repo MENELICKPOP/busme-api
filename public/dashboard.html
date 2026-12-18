@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusMe</title>
+  <link rel="stylesheet" href="css/styles.css?v=3" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>BusMe</h1>
+      <p id="roleSubtitle">Workspace</p>
+    </div>
+    <div class="nav-actions">
+      <span id="sessionBadge" class="session-label"></span>
+      <button type="button" id="logoutBtn" class="btn-secondary btn-sm">Logout</button>
+    </div>
+  </header>
+
+  <main class="container" id="workspaceContent" style="display: none;">
+    <div id="globalAlert" class="alert"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tripsTab" id="tripsTabBtn">Available Trips</button>
+      <button class="tab-btn" data-tab="bookingsTab" id="bookingsTabBtn">My Bookings</button>
+      <button class="tab-btn" data-tab="usersTab" id="usersTabBtn" style="display: none;">Users</button>
+    </div>
+
+    <!-- TAB 1: AVAILABLE TRIPS & 32-SEAT SELECTION -->
+    <section id="tripsTab" class="panel active">
+      <div class="card" id="tripFormCard" style="display: none;">
+        <h2 id="tripFormTitle">Create Trip</h2>
+        <form id="tripForm" novalidate>
+          <input type="hidden" id="tripId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="busCompany">Bus Company</label>
+              <input type="text" id="busCompany" placeholder="e.g. Horizon Express" required />
+            </div>
+            <div class="form-group">
+              <label for="originCity">Origin City</label>
+              <input type="text" id="originCity" placeholder="e.g. Kigali" required />
+            </div>
+            <div class="form-group">
+              <label for="destinationCity">Destination City</label>
+              <input type="text" id="destinationCity" placeholder="e.g. Rusizi" required />
+            </div>
+            <div class="form-group">
+              <label for="departureTime">Departure Time</label>
+              <input type="datetime-local" id="departureTime" required />
+            </div>
+            <div class="form-group">
+              <label for="arrivalTime">Arrival Time</label>
+              <input type="datetime-local" id="arrivalTime" required />
+            </div>
+            <div class="form-group">
+              <label for="fare">Fare (RWF)</label>
+              <input type="number" id="fare" step="0.01" min="0" placeholder="8500" required />
+            </div>
+            <div class="form-group">
+              <label for="totalSeats">Total Seats</label>
+              <input type="number" id="totalSeats" min="1" value="32" required />
+            </div>
+            <div class="form-group">
+              <label for="tripStatus">Status</label>
+              <select id="tripStatus">
+                <option value="scheduled">scheduled</option>
+                <option value="boarding">boarding</option>
+                <option value="departed">departed</option>
+                <option value="cancelled">cancelled</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+            <button type="submit" class="btn-primary" id="tripSubmitBtn">Save Trip</button>
+            <button type="button" class="btn-secondary" id="tripCancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 id="tripsListHeading">Available Trips</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Company</th>
+                <th>Route</th>
+                <th>Departure</th>
+                <th>Fare</th>
+                <th>Seats Left</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tripsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 32-SEAT BUS MAP + BOOKING FORM -->
+      <div class="card" id="seatPickerCard" style="display: none;">
+        <h2 id="selectedTripHeading">Select Seat (32-Seat Coach)</h2>
+        <p id="selectedTripSummary" class="muted" style="margin-bottom: 1rem;"></p>
+
+        <div class="booking-split">
+          <div>
+            <div class="bus-shell">
+              <div class="bus-front">
+                <span>Driver</span>
+                <span>Front Door</span>
+              </div>
+              <div class="bus-legend">
+                <span class="legend-item"><span class="legend-box"></span> Available</span>
+                <span class="legend-item"><span class="legend-box booked"></span> Booked</span>
+                <span class="legend-item"><span class="legend-box selected"></span> Selected</span>
+              </div>
+              <div id="busSeatGrid" class="bus-rows"></div>
+            </div>
+          </div>
+
+          <div>
+            <form id="bookingForm" novalidate>
+              <input type="hidden" id="bookingTripId" />
+              <input type="hidden" id="seatNumber" />
+              <input type="hidden" id="seatsCount" value="1" />
+
+              <div class="form-group" id="bookingUserGroup" style="margin-bottom: 0.85rem;">
+                <label for="bookingUserId">User Account</label>
+                <select id="bookingUserId"></select>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label>Chosen Seat</label>
+                <input type="text" id="seatNumberDisplay" placeholder="Click a seat on the bus" readonly />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label for="passengerName">Passenger Name</label>
+                <input type="text" id="passengerName" placeholder="Full name" required />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="passengerPhone">Phone Number</label>
+                <input type="text" id="passengerPhone" placeholder="0788000000" required />
+              </div>
+
+              <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn-primary">Confirm Seat Booking</button>
+                <button type="button" class="btn-secondary" id="closeSeatPickerBtn">Close</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BOOKINGS / BOOKED TRIPS -->
+    <section id="bookingsTab" class="panel">
+      <div class="card">
+        <h2 id="bookingsHeading">My Bookings</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Passenger</th>
+                <th>Phone</th>
+                <th>Trip</th>
+                <th>Trip Status</th>
+                <th>Seat</th>
+                <th>Total</th>
+                <th>Booking Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: USERS (ADMIN) -->
+    <section id="usersTab" class="panel">
+      <div class="card">
+        <h2 id="userFormTitle">Create User</h2>
+        <form id="userForm" novalidate>
+          <input type="hidden" id="userId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="userFullName">Full Name</label>
+              <input type="text" id="userFullName" placeholder="Full name" required />
+            </div>
+            <div class="form-group">
+              <label for="userEmail">Email</label>
+              <input type="email" id="userEmail" placeholder="user@example.com" required />
+            </div>
+            <div class="form-group">
+              <label for="userPassword">Password <span id="pwHint" class="muted">(min 6 chars)</span></label>
+              <input type="password" id="userPassword" placeholder="Password" />
+            </div>
+            <div class="form-group">
+              <label for="userRole">Role</label>
+              <select id="userRole">
+                <option value="passenger">passenger</option>
+                <option value="agent">agent</option>
+                <option value="admin">admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="userActive">Status</label>
+              <select id="userActive">
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+            <button type="submit" class="btn-primary" id="userSubmitBtn">Save User</button>
+            <button type="button" class="btn-secondary" id="userCancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>System Users</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>

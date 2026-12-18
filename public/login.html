@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusMe — Login</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>BusMe</h1>
+    </div>
+    <div class="nav-actions">
+      <a href="signup.html" class="btn btn-secondary btn-sm">Sign Up</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card auth-box">
+      <h2>Login</h2>
+      <div id="authAlert" class="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group" style="margin-bottom: 0.9rem;">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.1rem;">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter password" required />
+        </div>
+
+        <button type="submit" class="btn-primary">Login</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const authAlert = document.getElementById('authAlert');
+
+    function showAlert(type, msg) {
+      authAlert.className = `alert show ${type}`;
+      authAlert.textContent = msg;
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        showAlert('error', 'Please enter both email and password.');
+        return;
+      }
+
+      try {
+        const res = await fetch('../auth/login.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showAlert('error', data.message || 'Login failed.');
+          return;
+        }
+
+        localStorage.setItem('bus_user', JSON.stringify(data.user));
+        window.location.replace('dashboard.html');
+      } catch (err) {
+        showAlert('error', 'Network error while attempting login.');
+      }
+    });
+  </script>
+</body>
+</html>
